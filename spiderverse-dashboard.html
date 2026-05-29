@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quest Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+:root {
+  --bg: #05030f;
+  --surface: #0d0820;
+  --surface2: #130d2a;
+  --border: rgba(168,85,247,0.15);
+  --border2: rgba(168,85,247,0.3);
+  --purple: #a855f7;
+  --pink: #ec4899;
+  --teal: #2dd4bf;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --blue: #3b82f6;
+  --text: #f0e6ff;
+  --muted: rgba(200,160,255,0.5);
+  --faint: rgba(200,160,255,0.2);
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;overflow-x:hidden;}
+
+/* ── Noise overlay ── */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:.4;}
+
+/* ── Web pattern bg ── */
+body::after{content:'';position:fixed;inset:0;background-image:
+  linear-gradient(rgba(168,85,247,0.03) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(168,85,247,0.03) 1px,transparent 1px);
+  background-size:40px 40px;pointer-events:none;z-index:0;}
+
+.app{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:20px 16px 40px;}
+
+/* ── Header ── */
+.header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;gap:12px;flex-wrap:wrap;}
+.header-left{}
+.header-eyebrow{font-family:var(--font-mono);font-size:10px;color:var(--muted);letter-spacing:.15em;text-transform:uppercase;margin-bottom:4px;}
+.header-title{font-family:var(--font-display);font-size:52px;line-height:.9;background:linear-gradient(135deg,#e9d5ff 0%,#ec4899 50%,#a855f7 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.header-sub{font-size:12px;color:var(--muted);margin-top:6px;font-family:var(--font-mono);}
+.live-pill{display:flex;align-items:center;gap:6px;background:rgba(34,197,94,0.1);border:0.5px solid rgba(34,197,94,0.3);border-radius:99px;padding:5px 12px;font-size:11px;font-family:var(--font-mono);color:#86efac;}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#22c55e;animation:pulse 2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(.8);}}
+
+/* ── HUD ── */
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:20px;}
+.hud-card{background:var(--surface);border:0.5px solid var(--border);border-radius:12px;padding:14px 16px;position:relative;overflow:hidden;}
+.hud-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--purple),transparent);opacity:.5;}
+.hud-label{font-family:var(--font-mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;}
+.hud-value{font-family:var(--font-display);font-size:32px;line-height:1;color:var(--text);}
+.hud-sub{font-size:10px;color:var(--faint);margin-top:3px;}
+.hud-card.accent .hud-value{background:linear-gradient(135deg,var(--purple),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+
+/* ── XP bar ── */
+.xp-section{margin-bottom:20px;}
+.xp-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.xp-level{font-family:var(--font-display);font-size:18px;color:var(--purple);}
+.xp-numbers{font-family:var(--font-mono);font-size:10px;color:var(--muted);}
+.xp-track{height:6px;background:rgba(255,255,255,0.05);border-radius:99px;overflow:hidden;position:relative;}
+.xp-track::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(168,85,247,0.1),rgba(236,72,153,0.1));border-radius:99px;}
+.xp-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--purple),var(--pink));transition:width .6s cubic-bezier(.4,0,.2,1);position:relative;}
+.xp-fill::after{content:'';position:absolute;right:0;top:50%;transform:translateY(-50%);width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 8px var(--pink),0 0 16px var(--purple);}
+
+/* ── Controls ── */
+.controls{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px;}
+.view-toggle{display:flex;gap:4px;background:var(--surface);border:0.5px solid var(--border);border-radius:10px;padding:3px;}
+.vtab{padding:6px 14px;font-size:12px;font-family:var(--font-body);border-radius:7px;border:none;cursor:pointer;color:var(--muted);background:transparent;transition:all .15s;display:flex;align-items:center;gap:5px;}
+.vtab.active{background:linear-gradient(135deg,rgba(168,85,247,0.25),rgba(236,72,153,0.15));color:var(--text);border:0.5px solid var(--border2);}
+.vtab i{font-size:13px;}
+.day-info{font-family:var(--font-mono);font-size:11px;color:var(--muted);}
+
+/* ── Day tabs ── */
+.day-tabs{display:flex;gap:5px;margin-bottom:16px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;}
+.day-tabs::-webkit-scrollbar{display:none;}
+.dtab{flex-shrink:0;padding:8px 12px;font-family:var(--font-body);font-size:11px;border:0.5px solid rgba(255,255,255,0.07);border-radius:10px;cursor:pointer;color:var(--faint);background:rgba(255,255,255,0.02);transition:all .15s;text-align:center;line-height:1.5;}
+.dtab:hover{border-color:var(--border);color:var(--muted);}
+.dtab.active{background:rgba(168,85,247,0.12);color:var(--text);border-color:var(--border2);}
+.dtab.is-today{border-color:rgba(236,72,153,0.4);}
+.dtab.is-today.active{background:rgba(236,72,153,0.12);border-color:rgba(236,72,153,0.6);}
+.dtab .dname{font-weight:600;}
+.dtab .ddate{font-size:10px;opacity:.7;}
+.dtab .dpills{display:flex;gap:2px;justify-content:center;margin-top:3px;flex-wrap:wrap;}
+.dtab .dpill{width:5px;height:5px;border-radius:50%;}
+
+/* ── Quest list ── */
+.quest-view{display:flex;flex-direction:column;gap:10px;}
+.qcard{display:flex;border-radius:16px;overflow:hidden;border:0.5px solid rgba(255,255,255,0.07);background:var(--surface);transition:border-color .2s,transform .15s;cursor:default;}
+.qcard:hover{border-color:var(--border);transform:translateY(-1px);}
+.qcard.is-done{opacity:.4;transform:none!important;}
+.qcard.is-done .qname{text-decoration:line-through;}
+
+.qcard-art{width:90px;flex-shrink:0;position:relative;overflow:hidden;}
+.qcard-art svg{width:100%;height:100%;display:block;min-height:90px;}
+.qcard-art .done-overlay{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;}
+.qcard-art .done-overlay i{font-size:28px;color:#22c55e;}
+
+.qcard-body{flex:1;padding:13px 14px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;}
+.qcard-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px;}
+.qname{font-size:14px;font-weight:600;color:var(--text);line-height:1.3;}
+.qtime{font-family:var(--font-mono);font-size:10px;color:var(--muted);white-space:nowrap;flex-shrink:0;margin-top:1px;}
+.qdesc{font-size:11px;color:var(--faint);line-height:1.6;margin-bottom:8px;}
+.qfooter{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.skill-tag{font-size:9px;font-weight:600;font-family:var(--font-mono);border-radius:99px;padding:3px 9px;text-transform:uppercase;letter-spacing:.06em;}
+.skill-PHYSICAL{background:rgba(239,68,68,0.15);color:#fca5a5;border:0.5px solid rgba(239,68,68,0.3);}
+.skill-CAPITAL{background:rgba(34,197,94,0.12);color:#86efac;border:0.5px solid rgba(34,197,94,0.25);}
+.skill-INTELLIGENCE{background:rgba(59,130,246,0.12);color:#93c5fd;border:0.5px solid rgba(59,130,246,0.25);}
+.skill-SOCIAL{background:rgba(168,85,247,0.15);color:#d8b4fe;border:0.5px solid rgba(168,85,247,0.3);}
+.skill-RECOVERY{background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.35);border:0.5px solid rgba(255,255,255,0.1);}
+.skill-WORK{background:rgba(245,158,11,0.1);color:#fcd34d;border:0.5px solid rgba(245,158,11,0.2);}
+.xp-tag{font-size:10px;font-weight:700;font-family:var(--font-mono);background:rgba(34,197,94,0.12);color:#6ee7b7;border-radius:99px;padding:3px 9px;border:0.5px solid rgba(34,197,94,0.25);}
+.dur-tag{font-size:10px;font-family:var(--font-mono);color:var(--faint);}
+
+.qcard-action{display:flex;align-items:center;padding:0 14px;flex-shrink:0;}
+.cbtn{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border2);background:rgba(168,85,247,0.06);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;flex-shrink:0;}
+.cbtn:hover{background:rgba(168,85,247,0.18);border-color:var(--purple);transform:scale(1.1);}
+.cbtn.is-done{background:rgba(34,197,94,0.18);border-color:rgba(34,197,94,0.6);}
+.cbtn i{font-size:15px;color:var(--purple);transition:color .2s;}
+.cbtn.is-done i{color:#4ade80;}
+.cbtn:not(.is-done) i{opacity:0;}
+.cbtn:hover:not(.is-done) i{opacity:.3;}
+
+.notion-open{display:inline-flex;align-items:center;gap:3px;font-size:9px;font-family:var(--font-mono);color:var(--faint);text-decoration:none;margin-left:auto;transition:color .15s;}
+.notion-open:hover{color:var(--muted);}
+
+/* ── Calendar view ── */
+.cal-view{display:none;}
+.cal-view.active{display:block;}
+.quest-view-wrap{display:none;}
+.quest-view-wrap.active{display:block;}
+
+.week-wrap{border:0.5px solid var(--border);border-radius:16px;overflow:hidden;background:var(--surface);}
+.week-header{display:grid;grid-template-columns:48px repeat(7,1fr);border-bottom:0.5px solid var(--border);}
+.week-corner{background:var(--surface2);}
+.week-dhdr{background:var(--surface2);border-left:0.5px solid var(--border);padding:10px 4px;text-align:center;}
+.week-dname{font-family:var(--font-mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+.week-dnum{font-family:var(--font-display);font-size:20px;color:var(--text);line-height:1;}
+.week-dnum.is-today{color:var(--pink);}
+.week-body{display:grid;grid-template-columns:48px repeat(7,1fr);position:relative;}
+.time-col{display:flex;flex-direction:column;}
+.time-lbl{font-family:var(--font-mono);font-size:8px;color:var(--faint);text-align:right;padding-right:8px;height:38px;display:flex;align-items:flex-start;padding-top:2px;}
+.day-col{position:relative;border-left:0.5px solid var(--border);height:608px;}
+.hour-line{position:absolute;left:0;right:0;border-top:0.5px solid rgba(255,255,255,0.03);}
+.cal-ev{position:absolute;left:2px;right:2px;border-radius:6px;padding:3px 6px;cursor:pointer;overflow:hidden;transition:opacity .15s,transform .1s;}
+.cal-ev:hover{opacity:.85;transform:scaleX(.98);}
+.cal-ev.is-done{opacity:.3;}
+.cal-ev-name{font-size:9px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;}
+.cal-ev-time{font-size:8px;font-family:var(--font-mono);opacity:.7;}
+.cal-ev-dot{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,0.25);}
+.cal-ev-dot.done{background:#4ade80;}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:linear-gradient(135deg,rgba(88,28,235,0.95),rgba(190,18,60,0.95));backdrop-filter:blur(12px);color:#fff;border-radius:12px;padding:12px 20px;font-size:13px;font-weight:500;font-family:var(--font-body);opacity:0;pointer-events:none;transition:transform .3s cubic-bezier(.34,1.56,.64,1),opacity .3s;z-index:999;border:0.5px solid rgba(255,255,255,0.15);white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ── Setup banner ── */
+.setup-banner{background:linear-gradient(135deg,rgba(168,85,247,0.08),rgba(236,72,153,0.05));border:0.5px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;gap:12px;font-size:12px;}
+.setup-banner i{font-size:18px;color:var(--purple);flex-shrink:0;}
+.setup-banner a{color:var(--purple);text-decoration:none;}
+.setup-banner a:hover{text-decoration:underline;}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-left">
+      <div class="header-eyebrow">⬡ Spider-Variant · Quest Log</div>
+      <div class="header-title">DAILY<br>QUESTS</div>
+      <div class="header-sub" id="header-date"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
+      <div class="live-pill"><div class="live-dot"></div>Live · Notion sync</div>
+    </div>
+  </div>
+
+  <div class="setup-banner" id="setup-banner" style="display:none">
+    <i class="ti ti-plug"></i>
+    <span>To enable live Notion sync: open this file and add your Notion page IDs at the top of the script. <a href="https://www.notion.so/3fb013a7e57f82829d5b813f4c57ed65" target="_blank">Open Quest Tasks Alpha ↗</a></span>
+    <button onclick="document.getElementById('setup-banner').style.display='none'" style="margin-left:auto;background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;">×</button>
+  </div>
+
+  <div class="hud">
+    <div class="hud-card accent"><div class="hud-label">XP today</div><div class="hud-value" id="hud-xp">0</div><div class="hud-sub">earned this session</div></div>
+    <div class="hud-card"><div class="hud-label">Quests</div><div class="hud-value" id="hud-q">0/0</div><div class="hud-sub">complete</div></div>
+    <div class="hud-card"><div class="hud-label">Streak</div><div class="hud-value">🔥 1</div><div class="hud-sub">day run</div></div>
+    <div class="hud-card"><div class="hud-label">Today</div><div class="hud-value" id="hud-pct">0%</div><div class="hud-sub">done</div></div>
+  </div>
+
+  <div class="xp-section">
+    <div class="xp-meta">
+      <span class="xp-level" id="xp-level">Lv 1 — Friendly Neighbourhood</span>
+      <span class="xp-numbers" id="xp-numbers">0 / 100 XP</span>
+    </div>
+    <div class="xp-track"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="controls">
+    <div class="view-toggle">
+      <button class="vtab active" onclick="setView('list')"><i class="ti ti-list"></i>Quest log</button>
+      <button class="vtab" onclick="setView('cal')"><i class="ti ti-calendar-week"></i>Calendar</button>
+    </div>
+    <div class="day-info" id="day-info"></div>
+  </div>
+
+  <div class="day-tabs" id="day-tabs"></div>
+
+  <div class="quest-view-wrap active" id="quest-wrap">
+    <div class="quest-view" id="quest-list"></div>
+  </div>
+
+  <div class="cal-view" id="cal-wrap">
+    <div class="week-wrap">
+      <div class="week-header" id="week-header"></div>
+      <div class="week-body" id="week-body"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+
+const TODAY = new Date();
+const DAYS_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DAYS_FULL  = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+// Notion page URLs for each task (keyed by date-taskId)
+// These are the real pages created in your Notion workspace
+const NOTION_URLS = {
+  '20260529-wake':     'https://www.notion.so/36f013a7e57f8171ac02c3b4f18574ba',
+  '20260529-trading':  'https://www.notion.so/36f013a7e57f815a9157f8cd3f86ded0',
+  '20260529-drums':    'https://www.notion.so/36f013a7e57f81e79d00eb3b05cf8e46',
+  '20260529-shower':   'https://www.notion.so/36f013a7e57f81c6a884c6a56a88f672',
+  '20260529-gym':      'https://www.notion.so/36f013a7e57f814fb2c9c859fbbcbb5f',
+  '20260529-winddown': 'https://www.notion.so/36f013a7e57f813f935dc7c74faa4e65',
+  '20260530-wake':     'https://www.notion.so/36f013a7e57f81f9933ae00ba8256a49',
+  '20260530-trading':  'https://www.notion.so/36f013a7e57f81e59518f224dd065541',
+  '20260530-drums':    'https://www.notion.so/36f013a7e57f813c9f51d33cbd87d466',
+  '20260530-shower':   'https://www.notion.so/36f013a7e57f81ebb3d9e4f589023eca',
+  '20260530-gym':      'https://www.notion.so/36f013a7e57f814cbf0ac6ba95f90626',
+  '20260530-winddown': 'https://www.notion.so/36f013a7e57f817faa1cdb7aef42baa8',
+  '20260531-tennis':   'https://www.notion.so/36f013a7e57f81269451f6ac09f05e18',
+  '20260531-shower':   'https://www.notion.so/36f013a7e57f81479352fb321c26a248',
+  '20260531-trading':  'https://www.notion.so/36f013a7e57f81efbc4bdfc2ce63b9f8',
+  '20260531-drums':    'https://www.notion.so/36f013a7e57f816ba132e67bb0b17d68',
+  '20260531-winddown': 'https://www.notion.so/36f013a7e57f8189a511fcc961fb6a0f',
+  '20260601-wake':     'https://www.notion.so/36f013a7e57f819d9930ec43e7e7d58e',
+  '20260601-trading':  'https://www.notion.so/36f013a7e57f8166ab3cd4200d20ff30',
+  '20260601-drums':    'https://www.notion.so/36f013a7e57f811d9adaeaf74fb46345',
+  '20260601-shower':   'https://www.notion.so/36f013a7e57f8108acabc458faaf1f87',
+  '20260601-gym':      'https://www.notion.so/36f013a7e57f81e5a9c8d7a13c3cc1e5',
+  '20260601-winddown': 'https://www.notion.so/36f013a7e57f81f1b831f466894c652f',
+  '20260602-wake':     'https://www.notion.so/36f013a7e57f81c39c94ffa06ab2c700',
+  '20260602-trading':  'https://www.notion.so/36f013a7e57f8110a6fad57f847b27ea',
+  '20260602-drums':    'https://www.notion.so/36f013a7e57f81d48a8bf31154c6a179',
+  '20260602-shower':   'https://www.notion.so/36f013a7e57f8176b2deecf69e1b5f9f',
+  '20260602-gym':      'https://www.notion.so/36f013a7e57f815b94ead7a60d032393',
+  '20260602-winddown': 'https://www.notion.so/36f013a7e57f815db200c0b9cdaf9fcd',
+  '20260603-wake':     'https://www.notion.so/36f013a7e57f8158b968f9497a465f95',
+  '20260603-trading':  'https://www.notion.so/36f013a7e57f8176b3b0cc5fac66d2f7',
+  '20260603-drums':    'https://www.notion.so/36f013a7e57f81249b20c14e5bc5d628',
+  '20260603-gym':      'https://www.notion.so/36f013a7e57f81a3ab85d2761685307c',
+  '20260603-winddown': 'https://www.notion.so/36f013a7e57f814fa0fbcf58c671b5a8',
+  '20260604-tennis':   'https://www.notion.so/36f013a7e57f816d887add1643418427',
+  '20260604-shower':   'https://www.notion.so/36f013a7e57f8192a263e76f19560d3f',
+  '20260604-trading':  'https://www.notion.so/36f013a7e57f81b3bbe0c8a84abc8595',
+  '20260604-drums':    'https://www.notion.so/36f013a7e57f816aac00cf8dfd426b7f',
+  '20260604-winddown': 'https://www.notion.so/36f013a7e57f813e9aabf15f0c450a15',
+  '20260605-wake':     'https://www.notion.so/36f013a7e57f8138a63aed2898c9961a',
+  '20260605-trading':  'https://www.notion.so/36f013a7e57f81679a2edbc85d8e6c37',
+  '20260605-drums':    'https://www.notion.so/36f013a7e57f81f2b5e8ff05a8444811',
+  '20260605-shower':   'https://www.notion.so/36f013a7e57f819fa419eb4c34e7555a',
+  '20260605-gym':      'https://www.notion.so/36f013a7e57f8159abc7d5856972a4d9',
+  '20260605-winddown': 'https://www.notion.so/36f013a7e57f8159992bc359b57b1935',
+  '20260606-wake':     'https://www.notion.so/36f013a7e57f815898d5d0cb6ad19840',
+  '20260606-trading':  'https://www.notion.so/36f013a7e57f815d921cc5545fe4c51c',
+  '20260606-drums':    'https://www.notion.so/36f013a7e57f81af885ff16e27942eaf',
+  '20260606-shower':   'https://www.notion.so/36f013a7e57f81ec9418d97d100bde6c',
+  '20260606-gym':      'https://www.notion.so/36f013a7e57f8183940df54bfdbed6d1',
+  '20260606-winddown': 'https://www.notion.so/36f013a7e57f81548d2ee92afbe43438',
+  '20260607-tennis':   'https://www.notion.so/36f013a7e57f8140993acdd1e8b80b0c',
+  '20260607-shower':   'https://www.notion.so/36f013a7e57f811ea205dfb5f7ebcd2d',
+  '20260607-trading':  'https://www.notion.so/36f013a7e57f81f9a933dfa75c64c7f6',
+  '20260607-drums':    'https://www.notion.so/36f013a7e57f810b8ca8d99ac54e86c0',
+  '20260607-winddown': 'https://www.notion.so/36f013a7e57f81b79b3eec825b36d3f4',
+};
+
+// Gym split Mon=PUSH Tue=PULL Wed=LEGS Thu=REST Fri=UPPER Sat=LOWER Sun=REST
+const GYM = {
+  1:{name:'PUSH',muscles:'chest · shoulders · tris',color:'#ef4444',color2:'#f97316'},
+  2:{name:'PULL',muscles:'back · biceps',color:'#3b82f6',color2:'#6366f1'},
+  3:{name:'LEGS + CORE',muscles:'quads · hamstrings · abs',color:'#22c55e',color2:'#10b981'},
+  5:{name:'UPPER',muscles:'chest · back · shoulders',color:'#f59e0b',color2:'#ef4444'},
+  6:{name:'LOWER',muscles:'quads · glutes · core',color:'#a855f7',color2:'#ec4899'},
+};
+
+function getDayType(d){
+  if(d===4||d===0) return 'tennis';
+  if(d===3) return 'wed';
+  return 'work';
+}
+
+function buildTasks(dayOfWeek, dateStr){
+  const type = getDayType(dayOfWeek);
+  const gym  = GYM[dayOfWeek];
+  const base = [];
+
+  if(type==='tennis'){
+    base.push({id:'tennis',  icon:'🎾',name:'Tennis',                           time:'7:00–8:30am', dur:'1.5h', desc:'Golden hour — cool, low sun. Pick ONE skill to drill this session. Not just rallying.', skill:'PHYSICAL',xp:30,art:'tennis'});
+    base.push({id:'shower',  icon:'🍳',name:'Shower + breakfast',               time:'8:30–9:30am', dur:'1h',   desc:'Refuel post-tennis. Protein + carbs. Let the session settle.',skill:'RECOVERY',xp:5,art:'shower'});
+    base.push({id:'trading', icon:'📈',name:'Day trading study',                time:'9:30–11:00am',dur:'1.5h', desc:'Post-tennis focus window. Charts, strategy, review setups. No distractions.',skill:'CAPITAL',xp:25,art:'trading'});
+    base.push({id:'drums',   icon:'🥁',name:'Drums session',                    time:'11:00am–12pm',dur:'1h',   desc:'Deliberate practice — one skill, focused reps. Not just playing through songs.',skill:'INTELLIGENCE',xp:20,art:'drums'});
+    base.push({id:'winddown',icon:'🌙',name:'Wind down → lights out',           time:'11:30pm–12am',dur:'30m',  desc:'Dim lights, no screens. Let your body know sleep is 30 min away. Non-negotiable.',skill:'RECOVERY',xp:5,art:'winddown'});
+  } else if(type==='wed'){
+    base.push({id:'wake',    icon:'☀️',name:'Wake up + morning routine',        time:'7:00–7:30am', dur:'30m',  desc:'No phone. Coffee, light, face wash. Deep work day — prime your mind.',skill:'RECOVERY',xp:10,art:'wake'});
+    base.push({id:'trading', icon:'📈',name:'Day trading — deep session',       time:'7:30–10:00am',dur:'2.5h', desc:'No work today — go further. Review the week, explore new concepts, backtest.',skill:'CAPITAL',xp:30,art:'trading'});
+    base.push({id:'drums',   icon:'🥁',name:'Drums — extended session',         time:'10:00–11:30am',dur:'1.5h',desc:'Extended session — go deeper. Experiment, record yourself, review. No rush.',skill:'INTELLIGENCE',xp:25,art:'drums'});
+    base.push({id:'gym',     icon:'💪',name:`Gym — LEGS + CORE`,               time:'10:45pm–12am',dur:'75m',  desc:`Squats, hinges, abs. Day off so no rush — full range of motion, go deep.`,skill:'PHYSICAL',xp:25,art:'gym',gymDay:dayOfWeek});
+    base.push({id:'winddown',icon:'🌙',name:'Wind down → lights out',           time:'11:30pm–12am',dur:'30m',  desc:'Dim lights, no screens. Non-negotiable.',skill:'RECOVERY',xp:5,art:'winddown'});
+  } else {
+    base.push({id:'wake',    icon:'☀️',name:'Wake up + morning routine',        time:'7:00–7:30am', dur:'30m',  desc:'No phone. Coffee, light, face wash. Prime your mind before anything else.',skill:'RECOVERY',xp:10,art:'wake'});
+    base.push({id:'trading', icon:'📈',name:'Day trading study',                time:'7:30–9:30am', dur:'2h',   desc:'Peak focus window — brain is sharpest here. Charts, strategy, practice setups. Phone on DND.',skill:'CAPITAL',xp:25,art:'trading'});
+    base.push({id:'drums',   icon:'🥁',name:'Drums session',                    time:'9:30–10:30am',dur:'1h',   desc:'Deliberate practice — pick ONE pattern or technique. Focused reps, not just playing.',skill:'INTELLIGENCE',xp:20,art:'drums'});
+    base.push({id:'shower',  icon:'🍳',name:'Shower + breakfast + decompress',  time:'10:30am–12pm',dur:'1.5h', desc:'Refuel. Protein + carbs. Let your brain breathe before the afternoon.',skill:'RECOVERY',xp:5,art:'shower'});
+    if(gym) base.push({id:'gym',icon:'💪',name:`Gym — ${gym.name} (${gym.muscles})`,time:'10:45pm–12am',dur:'75m',desc:`${gym.muscles.charAt(0).toUpperCase()+gym.muscles.slice(1)}. Empty gym, 75 min max — get in, execute, get out.`,skill:'PHYSICAL',xp:25,art:'gym',gymDay:dayOfWeek});
+    base.push({id:'winddown',icon:'🌙',name:'Wind down → lights out',           time:'11:30pm–12am',dur:'30m',  desc:'Dim lights, no screens. Let your body know sleep is 30 min away. Non-negotiable.',skill:'RECOVERY',xp:5,art:'winddown'});
+  }
+  return base.map(t=>({...t,key:`${dateStr}-${t.id}`,notionUrl:NOTION_URLS[`${dateStr}-${t.id}`]||null}));
+}
+
+// ─── SVG ART ─────────────────────────────────────────────────────────────────
+
+function art(type, gymDay){
+  const svgs = {
+wake:`<svg viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><rect width="90" height="90" fill="#040010"/><rect x="0" y="52" width="90" height="38" fill="#08001a"/><rect x="6" y="56" width="12" height="22" rx="1" fill="#0d0035" stroke="rgba(168,85,247,0.2)" stroke-width=".5"/><rect x="8" y="58" width="4" height="4" rx=".5" fill="#4c1d95" opacity=".7"/><rect x="14" y="58" width="4" height="4" rx=".5" fill="#3b0764" opacity=".5"/><rect x="8" y="65" width="4" height="4" rx=".5" fill="#7c3aed" opacity=".5"/><rect x="22" y="50" width="16" height="28" rx="1" fill="#060018" stroke="rgba(168,85,247,0.15)" stroke-width=".5"/><rect x="24" y="52" width="5" height="5" rx=".5" fill="#6d28d9" opacity=".5"/><rect x="31" y="52" width="5" height="5" rx=".5" fill="#4c1d95" opacity=".3"/><rect x="24" y="60" width="5" height="5" rx=".5" fill="#7c3aed" opacity=".6"/><rect x="54" y="54" width="14" height="24" rx="1" fill="#050015" stroke="rgba(236,72,153,0.15)" stroke-width=".5"/><rect x="56" y="56" width="10" height="6" rx=".5" fill="#9d174d" opacity=".4"/><rect x="56" y="65" width="10" height="4" rx=".5" fill="#831843" opacity=".3"/><rect x="72" y="58" width="10" height="20" rx="1" fill="#040012"/><rect x="74" y="60" width="6" height="4" rx=".5" fill="#be185d" opacity=".5"/><circle cx="45" cy="22" r="11" fill="#fde68a" opacity=".95"/><circle cx="45" cy="22" r="15" fill="#fde68a" opacity=".08"/><circle cx="45" cy="22" r="20" fill="#fde68a" opacity=".04"/><line x1="45" y1="5" x2="45" y2="2" stroke="#fde68a" stroke-width="1.5" opacity=".6"/><line x1="57" y1="10" x2="59" y2="8" stroke="#fde68a" stroke-width="1.5" opacity=".5"/><line x1="62" y1="22" x2="65" y2="22" stroke="#fde68a" stroke-width="1.5" opacity=".5"/><line x1="33" y1="10" x2="31" y2="8" stroke="#fde68a" stroke-width="1.5" opacity=".5"/><line x1="28" y1="22" x2="25" y2="22" stroke="#fde68a" stroke-width="1.5" opacity=".5"/><line x1="45" y1="39" x2="45" y2="42" stroke="#fde68a" stroke-width="1.5" opacity=".4"/></svg>`,
+
+trading:`<svg viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><rect width="90" height="90" fill="#020a14"/><rect x="5" y="16" width="80" height="58" rx="4" fill="#060f20"/><rect x="5" y="16" width="80" height="9" rx="4" fill="#0a1a35"/><rect x="5" y="21" width="80" height="4" fill="#0a1a35"/><circle cx="13" cy="21" r="2.5" fill="#ef4444" opacity=".6"/><circle cx="21" cy="21" r="2.5" fill="#f59e0b" opacity=".6"/><circle cx="29" cy="21" r="2.5" fill="#22c55e" opacity=".6"/><polyline points="10,65 22,52 34,57 46,36 58,44 68,26 82,30" stroke="#a855f7" stroke-width="1.5" fill="none" opacity=".9"/><polyline points="10,70 22,62 34,66 46,50 58,56 68,42 82,46" stroke="#ec4899" stroke-width="1" fill="none" opacity=".4"/><line x1="10" y1="72" x2="82" y2="72" stroke="rgba(255,255,255,0.06)"/><line x1="10" y1="58" x2="82" y2="58" stroke="rgba(255,255,255,0.04)"/><line x1="10" y1="44" x2="82" y2="44" stroke="rgba(255,255,255,0.04)"/><circle cx="46" cy="36" r="3" fill="#ec4899"/><circle cx="68" cy="26" r="3" fill="#a855f7"/><rect x="60" y="28" width="14" height="8" rx="1.5" fill="rgba(34,197,94,0.15)" stroke="rgba(34,197,94,0.4)" stroke-width=".5"/><text x="67" y="34" font-size="5" fill="#4ade80" text-anchor="middle" font-family="monospace">+2.4%</text></svg>`,
+
+drums:`<svg viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><rect width="90" height="90" fill="#08000f"/><ellipse cx="45" cy="44" rx="30" ry="10" fill="none" stroke="#7c3aed" stroke-width="1.5" opacity=".8"/><line x1="15" y1="44" x2="15" y2="56" stroke="#6d28d9" stroke-width="1.5" opacity=".5"/><line x1="75" y1="44" x2="75" y2="56" stroke="#6d28d9" stroke-width="1.5" opacity=".5"/><ellipse cx="45" cy="56" rx="30" ry="10" fill="#0d0020" stroke="#5b21b6" stroke-width=".5" opacity=".6"/><ellipse cx="45" cy="44" rx="30" ry="10" fill="#160830" stroke="#a855f7" stroke-width="1"/><ellipse cx="45" cy="44" rx="9" ry="3" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width=".5"/><ellipse cx="45" cy="66" rx="14" ry="5" fill="#0a0018" stroke="#7c3aed" stroke-width=".8" opacity=".6"/><line x1="45" y1="56" x2="45" y2="66" stroke="#4c1d95" stroke-width="1" opacity=".4"/><line x1="31" y1="56" x2="38" y2="66" stroke="#4c1d95" stroke-width="1" opacity=".3"/><line x1="59" y1="56" x2="52" y2="66" stroke="#4c1d95" stroke-width="1" opacity=".3"/><line x1="29" y1="12" x2="40" y2="41" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round"/><line x1="61" y1="15" x2="50" y2="41" stroke="#a855f7" stroke-width="2.5" stroke-linecap="round"/><circle cx="29" cy="10" r="3.5" fill="#ec4899"/><circle cx="61" cy="13" r="3.5" fill="#a855f7"/></svg>`,
+
+tennis:`<svg viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><rect width="90" height="90" fill="#020d06"/><rect x="0" y="52" width="90" height="38" fill="#040f08"/><rect x="0" y="50" width="90" height="4" fill="#0c2010"/><line x1="45" y1="50" x2="45" y2="90" stroke="rgba(255,255,255,0.12)" stroke-width="1"/><line x1="0" y1="72" x2="90" y2="72" stroke="rgba(255,255,255,0.06)" stroke-width=".5"/><circle cx="45" cy="22" r="14" fill="#f59e0b" opacity=".95"/><path d="M36 15 Q45 22 36 29" fill="none" stroke="#fff" stroke-width="1.5" opacity=".5"/><path d="M54 15 Q45 22 54 29" fill="none" stroke="#fff" stroke-width="1.5" opacity=".5"/><circle cx="45" cy="22" r="14" fill="none" stroke="#fde68a" stroke-width=".5" opacity=".3"/><circle cx="45" cy="22" r="17" fill="#f59e0b" opacity=".07"/><line x1="60" y1="6" x2="74" y2="50" stroke="#ca8a04" stroke-width="3.5" stroke-linecap="round"/><rect x="70" y="46" width="10" height="6" rx="2.5" fill="#92400e" opacity=".8"/><ellipse cx="45" cy="90" rx="45" ry="18" fill="#16a34a" opacity=".08"/></svg>`,
+
+shower:`<svg viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><rect width="90" height="90" fill="#020810"/><path d="M20 18 Q45 8 70 18 L70 72 Q45 82 20 72 Z" fill="#040e1c" opacity=".5"/><rect x="42" y="8" width="5" height="22" rx="2.5" fill="#1e4d6b"/><rect x="30" y="28" width="30" height="3" rx="1.5" fill="#0891b2"/><circle cx="36" cy="40" r="2" fill="#7dd3fc" opacity=".6"/><circle cx="45" cy="38" r="2" fill="#7dd3fc" opacity=".7"/><circle cx="54" cy="41" r="2" fill="#7dd3fc" opacity=".5"/><circle cx="39" cy="49" r="1.5" fill="#bae6fd" opacity=".5"/><circle cx="48" cy="47" r="1.5" fill="#bae6fd" opacity=".6"/><circle cx="57" cy="51" r="1.5" fill="#bae6fd" opacity=".4"/><circle cx="42" cy="57" r="1" fill="#e0f2fe" opacity=".4"/><circle cx="51" cy="55" r="1" fill="#e0f2fe" opacity=".5"/><circle cx="45" cy="63" r="1" fill="#e0f2fe" opacity=".3"/><rect x="0" y="78" width="90" height="12" fill="#020e1c"/></svg>`,
+
+winddown:`<svg viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><rect width="90" height="90" fill="#03000c"/><rect x="14" y="28" width="62" height="44" rx="4" fill="#0a0520"/><rect x="14" y="28" width="62" height="6" rx="4" fill="#150a30"/><rect x="16" y="31" width="58" height="1" fill="#2d1b69"/><rect x="18" y="37" width="54" height="30" rx="1" fill="#060010"/><rect x="22" y="42" width="46" height="2" rx="1" fill="#2d1b69" opacity=".35"/><rect x="22" y="48" width="36" height="2" rx="1" fill="#2d1b69" opacity=".25"/><rect x="22" y="54" width="42" height="2" rx="1" fill="#2d1b69" opacity=".2"/><rect x="22" y="60" width="28" height="2" rx="1" fill="#2d1b69" opacity=".15"/><rect x="30" y="72" width="30" height="5" rx="1" fill="#0a0520"/><rect x="20" y="77" width="50" height="6" rx="2" fill="#080018"/><circle cx="68" cy="18" r="10" fill="#7c3aed" opacity=".1"/><path d="M62 15 Q68 18 62 21" fill="none" stroke="#e9d5ff" stroke-width="1.2" opacity=".45"/><path d="M74 15 Q68 18 74 21" fill="none" stroke="#e9d5ff" stroke-width="1.2" opacity=".45"/><circle cx="68" cy="18" r="4" fill="#a855f7" opacity=".15"/></svg>`,
+
+free:`<svg viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><rect width="90" height="90" fill="#020410"/><rect x="0" y="55" width="90" height="35" fill="#040820"/><rect x="4" y="58" width="13" height="24" rx="1" fill="#08102a" stroke="rgba(59,130,246,0.15)" stroke-width=".5"/><rect x="6" y="60" width="4" height="4" rx=".5" fill="#1e3a8a" opacity=".6"/><rect x="12" y="60" width="4" height="4" rx=".5" fill="#1e3a8a" opacity=".4"/><rect x="6" y="66" width="4" height="4" rx=".5" fill="#3b82f6" opacity=".5"/><rect x="20" y="50" width="17" height="32" rx="1" fill="#060d22" stroke="rgba(99,102,241,0.15)" stroke-width=".5"/><rect x="22" y="52" width="5" height="5" rx=".5" fill="#1d4ed8" opacity=".5"/><rect x="29" y="52" width="5" height="5" rx=".5" fill="#2563eb" opacity=".35"/><rect x="22" y="60" width="5" height="5" rx=".5" fill="#4338ca" opacity=".4"/><rect x="52" y="53" width="15" height="29" rx="1" fill="#060012" stroke="rgba(168,85,247,0.12)" stroke-width=".5"/><rect x="54" y="55" width="11" height="6" rx=".5" fill="#312e81" opacity=".5"/><rect x="71" y="58" width="11" height="24" rx="1" fill="#040e1e"/><circle cx="45" cy="22" r="14" fill="#ec4899" opacity=".08"/><path d="M45 12 L47 18 L54 18 L48 22 L51 29 L45 25 L39 29 L42 22 L36 18 L43 18 Z" fill="#ec4899" opacity=".45"/></svg>`,
+  };
+
+  if(type==='gym'){
+    const g = GYM[gymDay]||{color:'#7c3aed',color2:'#ec4899',name:'GYM'};
+    const c1=g.color, c2=g.color2;
+    return `<svg viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><rect width="90" height="90" fill="#060006"/><defs><radialGradient id="ggl" cx="50%" cy="35%"><stop offset="0%" stop-color="${c1}" stop-opacity=".14"/><stop offset="100%" stop-color="transparent"/></radialGradient></defs><rect width="90" height="90" fill="url(#ggl)"/><rect x="4" y="40" width="12" height="7" rx="3.5" fill="${c1}" opacity=".9"/><rect x="16" y="36" width="7" height="15" rx="1.5" fill="${c1}" opacity=".8"/><rect x="23" y="33" width="44" height="21" rx="2" fill="rgba(255,255,255,0.04)" stroke="${c1}" stroke-width=".5" opacity=".5"/><rect x="67" y="36" width="7" height="15" rx="1.5" fill="${c1}" opacity=".8"/><rect x="74" y="40" width="12" height="7" rx="3.5" fill="${c1}" opacity=".9"/><rect x="4" y="64" width="12" height="7" rx="3.5" fill="${c2}" opacity=".7"/><rect x="16" y="60" width="7" height="15" rx="1.5" fill="${c2}" opacity=".6"/><rect x="23" y="57" width="44" height="21" rx="2" fill="rgba(255,255,255,0.02)" stroke="${c2}" stroke-width=".5" opacity=".35"/><rect x="67" y="60" width="7" height="15" rx="1.5" fill="${c2}" opacity=".6"/><rect x="74" y="64" width="12" height="7" rx="3.5" fill="${c2}" opacity=".7"/><ellipse cx="45" cy="90" rx="45" ry="20" fill="${c1}" opacity=".07"/></svg>`;
+  }
+  return svgs[type]||`<svg viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg"><rect width="90" height="90" fill="#0a0020"/></svg>`;
+}
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+
+const todayDow = TODAY.getDay();
+let curDay = todayDow;
+let curView = 'list';
+let done = JSON.parse(localStorage.getItem('qd-done')||'{}');
+let totalXP = parseInt(localStorage.getItem('qd-xp')||'0');
+
+function saveDone(){ localStorage.setItem('qd-done', JSON.stringify(done)); localStorage.setItem('qd-xp', totalXP); }
+
+function getWeekDate(dayOfWeek){
+  const d = new Date(TODAY);
+  d.setDate(TODAY.getDate() - todayDow + dayOfWeek);
+  return d;
+}
+function dateStr(dayOfWeek){
+  const d = getWeekDate(dayOfWeek);
+  return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+}
+function getDayTasks(dow){ return buildTasks(dow, dateStr(dow)); }
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+// ─── HEADER ───────────────────────────────────────────────────────────────────
+
+document.getElementById('header-date').textContent =
+  TODAY.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}).toUpperCase();
+
+// ─── HUD ──────────────────────────────────────────────────────────────────────
+
+function updateHUD(){
+  const tasks = getDayTasks(curDay).filter(t=>t.xp>0);
+  const doneTasks = tasks.filter(t=>done[t.key]);
+  const pct = tasks.length ? Math.round(doneTasks.length/tasks.length*100) : 0;
+  document.getElementById('hud-xp').textContent = totalXP;
+  document.getElementById('hud-q').textContent  = `${doneTasks.length}/${tasks.length}`;
+  document.getElementById('hud-pct').textContent= `${pct}%`;
+  const lvl = Math.floor(totalXP/100)+1;
+  const lvlXP = totalXP%100;
+  const titles = ['Friendly Neighbourhood','Your Friendly Hero','Web Slinger','Spider-Sense','The Variant','Superior'];
+  document.getElementById('xp-level').textContent   = `Lv ${lvl} — ${titles[Math.min(lvl-1,titles.length-1)]}`;
+  document.getElementById('xp-numbers').textContent = `${totalXP} / ${lvl*100} XP`;
+  document.getElementById('xp-fill').style.width    = `${lvlXP}%`;
+}
+
+// ─── DAY TABS ─────────────────────────────────────────────────────────────────
+
+function renderDayTabs(){
+  const wrap = document.getElementById('day-tabs');
+  wrap.innerHTML = DAYS_SHORT.map((d,i)=>{
+    const dt = getWeekDate(i);
+    const isToday = i===todayDow;
+    const isActive = i===curDay;
+    const tasks = getDayTasks(i);
+    const questable = tasks.filter(t=>t.xp>0);
+    const doneCount = questable.filter(t=>done[t.key]).length;
+    const allDone = questable.length>0 && doneCount===questable.length;
+    const dots = questable.map(t=>`<div class="dpill" style="background:${done[t.key]?'#4ade80':'rgba(255,255,255,0.15)'}"></div>`).join('');
+    return `<button class="dtab${isActive?' active':''}${isToday?' is-today':''}" onclick="selectDay(${i})">
+      <div class="dname">${d}</div>
+      <div class="ddate">${dt.getDate()}</div>
+      <div class="dpills">${dots}</div>
+    </button>`;
+  }).join('');
+  const cur = getWeekDate(curDay);
+  document.getElementById('day-info').textContent = DAYS_FULL[curDay]+' · '+cur.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+}
+
+// ─── QUEST LIST ───────────────────────────────────────────────────────────────
+
+function renderQuestList(){
+  const tasks = getDayTasks(curDay);
+  const wrap = document.getElementById('quest-list');
+  wrap.innerHTML = tasks.map(t=>{
+    const isDone = !!done[t.key];
+    const isQ = t.xp>0;
+    const notionLink = t.notionUrl ? `<a class="notion-open" href="${t.notionUrl}" target="_blank"><i class="ti ti-external-link"></i>Notion</a>` : '';
+    return `<div class="qcard${isDone?' is-done':''}" id="card-${t.key.replace(/[^a-z0-9]/gi,'_')}">
+      <div class="qcard-art">
+        ${art(t.art, t.gymDay)}
+        ${isDone?`<div class="done-overlay"><i class="ti ti-check"></i></div>`:''}
+      </div>
+      <div class="qcard-body">
+        <div>
+          <div class="qcard-header">
+            <div class="qname">${t.icon} ${t.name}</div>
+            <div class="qtime">${t.time}</div>
+          </div>
+          <div class="qdesc">${t.desc}</div>
+        </div>
+        <div class="qfooter">
+          <span class="skill-tag skill-${t.skill}">${t.skill}</span>
+          ${isQ?`<span class="xp-tag">+${t.xp} XP</span>`:''}
+          <span class="dur-tag">${t.dur}</span>
+          ${notionLink}
+        </div>
+      </div>
+      <div class="qcard-action">
+        ${isQ?`<button class="cbtn${isDone?' is-done':''}" onclick="toggleTask('${t.key}',${t.xp})" aria-label="${isDone?'Undo':'Complete'} ${t.name}">
+          <i class="ti ti-check"></i>
+        </button>`:'<div style="width:36px"></div>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── CALENDAR ─────────────────────────────────────────────────────────────────
+
+const CAL_COLORS = {
+  wake:'#92400e',trading:'#166534',drums:'#4c1d95',shower:'#1e4d6b',
+  gym:'#6b21a8',tennis:'#166534',winddown:'#2e1065',free:'#1e1b4b',shower2:'#1e4d6b'
+};
+const START_H = 6;
+const H_PX = 38;
+
+function timeToMin(s){
+  if(!s) return 0;
+  s=s.trim();
+  const pm=s.includes('pm'),am=s.includes('am');
+  s=s.replace('am','').replace('pm','').trim();
+  let [h,m]=(s+':00').split(':').map(Number);
+  if(!m)m=0;
+  if(pm&&h!==12)h+=12;
+  if(am&&h===12)h=0;
+  return h*60+m;
+}
+
+function renderCal(){
+  const hours = Array.from({length:18},(_,i)=>i+START_H);
+  const hdr = document.getElementById('week-header');
+  const body = document.getElementById('week-body');
+
+  let hdrH = `<div class="week-corner"></div>`;
+  DAYS_SHORT.forEach((d,i)=>{
+    const dt = getWeekDate(i);
+    const isToday = i===todayDow;
+    hdrH += `<div class="week-dhdr">
+      <div class="week-dname">${d}</div>
+      <div class="week-dnum${isToday?' is-today':''}">${dt.getDate()}</div>
+    </div>`;
+  });
+  hdr.innerHTML = hdrH;
+
+  const visH = hours.length*H_PX;
+  let bodyH = `<div class="time-col">`;
+  hours.forEach(h=>{ bodyH+=`<div class="time-lbl">${h===0?'12a':h<12?h+'a':h===12?'12p':(h-12)+'p'}</div>`; });
+  bodyH+=`</div>`;
+
+  DAYS_SHORT.forEach((_,i)=>{
+    const tasks = getDayTasks(i);
+    bodyH += `<div class="day-col" style="height:${visH}px">`;
+    hours.forEach((_,hi)=>{ bodyH+=`<div class="hour-line" style="top:${hi*H_PX}px"></div>`; });
+    tasks.forEach(t=>{
+      const sm = timeToMin(t.time.split('–')[0]);
+      let em = timeToMin(t.time.split('–')[1]);
+      if(em<=sm) em=sm+60;
+      const top = Math.max(0,(sm-START_H*60)/60*H_PX);
+      const ht  = Math.max(18,(em-sm)/60*H_PX);
+      const col = CAL_COLORS[t.id]||'#2d1b69';
+      const isDone = !!done[t.key];
+      const isQ = t.xp>0;
+      bodyH+=`<div class="cal-ev${isDone?' is-done':''}" style="top:${top}px;height:${Math.min(ht,visH-top)}px;background:${col}40;border-left:2.5px solid ${col};" onclick="${isQ?`calToggle('${t.key}',${t.xp})`:'void 0'}" title="${t.name}">
+        <div class="cal-ev-name" style="color:${col};filter:brightness(2.2)">${t.icon} ${t.name.split('(')[0].trim()}</div>
+        ${ht>24?`<div class="cal-ev-time" style="color:${col};filter:brightness(1.8)">${t.time.split('–')[0]}</div>`:''}
+        ${isQ?`<div class="cal-ev-dot${isDone?' done':''}"></div>`:''}
+      </div>`;
+    });
+    bodyH+=`</div>`;
+  });
+  body.innerHTML = bodyH;
+}
+
+// ─── ACTIONS ──────────────────────────────────────────────────────────────────
+
+function toggleTask(key, xp){
+  if(done[key]){
+    done[key]=false;
+    totalXP=Math.max(0,totalXP-xp);
+  } else {
+    done[key]=true;
+    totalXP+=xp;
+    showToast(`⬡ +${xp} XP — quest complete`);
+  }
+  saveDone();
+  updateHUD();
+  renderQuestList();
+  renderDayTabs();
+  if(curView==='cal') renderCal();
+}
+
+function calToggle(key,xp){ toggleTask(key,xp); }
+
+function selectDay(i){
+  curDay=i;
+  renderDayTabs();
+  renderQuestList();
+  updateHUD();
+  if(curView==='cal') renderCal();
+}
+
+function setView(v){
+  curView=v;
+  document.querySelectorAll('.vtab').forEach((b,i)=>b.classList.toggle('active',['list','cal'][i]===v));
+  document.getElementById('quest-wrap').classList.toggle('active',v==='list');
+  document.getElementById('cal-wrap').classList.toggle('active',v==='cal');
+  if(v==='cal') renderCal();
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+
+renderDayTabs();
+renderQuestList();
+updateHUD();
+</script>
+</body>
+</html>
